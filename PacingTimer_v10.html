@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lecture Countdown Timer</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            color: #1a202c;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 90%;
+            width: 100%;
+            background-color: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            margin-top: 1rem;
+            margin-bottom: 2rem;
+        }
+        .floating-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background-color: #ffffff;
+            width: 100%;
+            padding: 1rem 0;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            border-radius: 0.5rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+        th, td {
+            padding: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+        }
+        th {
+            background-color: #f7fafc;
+            font-weight: 600;
+            color: #4a5568;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .subtopic-row:hover {
+            background-color: #f0f4f8;
+            cursor: pointer;
+        }
+        .timer-cell {
+            font-size: 1.5rem;
+            font-weight: 700;
+            text-align: center;
+        }
+        .timer-button {
+            padding: 0.5rem 0.75rem; /* Compact padding for icons */
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .start-all-button {
+            background-color: #48bb78;
+            color: white;
+        }
+        .start-all-button:hover {
+            background-color: #38a169;
+            transform: scale(1.05);
+        }
+        .stop-all-button {
+            background-color: #f56565;
+            color: white;
+        }
+        .stop-all-button:hover {
+            background-color: #e53e3e;
+            transform: scale(1.05);
+        }
+        .active-row {
+            background-color: #d1fae5 !important;
+        }
+        .completed-row {
+            background-color: #f7fafc !important;
+            color: #718096;
+            cursor: not-allowed;
+        }
+        #message-box {
+            position: fixed;
+            top: 2rem;
+            left: 2rem;
+            background-color: #fff;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+        }
+        #message-box.show {
+            display: block;
+            opacity: 1;
+        }
+        .message-icon {
+            font-size: 1.5rem;
+            margin-right: 0.5rem;
+        }
+        .message-success {
+            color: #10b981;
+        }
+        .message-error {
+            color: #ef4444;
+        }
+        .topic-demarcation-row {
+            background-color: #e2e8f0;
+            font-weight: bold;
+        }
+        .quiz-row {
+            background-color: #fce7f3 !important;
+            font-weight: 600;
+        }
+        .break-time-row {
+            background-color: #fef9c3 !important;
+            font-weight: 600;
+        }
+        .footer {
+            width: 100%;
+            text-align: center;
+            padding: 1rem;
+            color: #718096;
+            font-size: 0.875rem;
+        }
+
+        /* New CSS for active subtopic header */
+        .active-subtopic-bg-green {
+            background-color: #48bb78;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.5s;
+        }
+
+        .active-subtopic-bg-orange {
+            background-color: #f6ad55;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.5s;
+        }
+
+        .active-subtopic-bg-red {
+            background-color: #f56565;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.5s;
+        }
+        
+        .notes-area {
+            width: 100%;
+            height: 4rem; /* Adjust height as needed */
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            border: 1px solid #e2e8f0;
+            resize: vertical;
+        }
+        
+        /* Tooltip styles */
+        [data-tooltip]::before {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 125%; /* Position above the button */
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #333;
+            color: white;
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+            pointer-events: none;
+            z-index: 60;
+            font-size: 0.875rem;
+            font-weight: normal;
+        }
+        [data-tooltip]:hover::before {
+            opacity: 1;
+            visibility: visible;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex flex-col items-center p-8">
+
+    <div id="message-box" class="flex items-center">
+        <span id="message-icon" class="message-icon"></span>
+        <span id="message-text"></span>
+    </div>
+
+    <!-- Floating Header and Controls -->
+    <div class="floating-header flex flex-col md:flex-row items-center justify-between px-8 py-4">
+        <div class="flex-1 flex flex-col md:flex-row items-center justify-center gap-6 md:gap-8 mb-2 md:mb-0">
+            <div id="overall-timer" class="text-3xl font-extrabold text-gray-800">
+                --:--:--
+            </div>
+            <h1 id="active-subtopic" class="text-xl font-bold text-gray-800 text-center">No Active Timer</h1>
+        </div>
+        <div class="flex flex-col md:flex-row gap-2 items-center">
+            <div class="flex gap-2 relative">
+                <label for="csv-file-input" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-3 rounded-lg shadow-md transition-transform transform hover:scale-105 cursor-pointer text-center flex items-center justify-center relative" aria-label="Load CSV File" data-tooltip="Load CSV File">
+                    <i class="fas fa-upload"></i>
+                </label>
+                <input type="file" id="csv-file-input" accept=".csv" class="hidden" onchange="handleFileLoad()">
+                <button onclick="clearData()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-3 rounded-lg shadow-md transition-transform transform hover:scale-105 relative" aria-label="Clear Data" data-tooltip="Clear Data">
+                    <i class="fas fa-trash-can"></i>
+                </button>
+            </div>
+            <div class="flex gap-2 mt-2 md:mt-0 relative">
+                <button id="save-html-btn" onclick="saveHtmlWithNotes()" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-3 rounded-lg shadow-md transition-transform transform hover:scale-105 relative" disabled aria-label="Save File" data-tooltip="Save File">
+                    <i class="fas fa-download"></i>
+                </button>
+                <button id="toggle-view-btn" onclick="toggleView()" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-3 rounded-lg shadow-md transition-transform transform hover:scale-105 relative" disabled aria-label="Toggle View" data-tooltip="Toggle View">
+                    <i class="fas fa-list"></i>
+                </button>
+                <button id="start-all-btn" onclick="startAll()" class="timer-button start-all-button disabled:bg-gray-400 relative" disabled aria-label="Start All Timers" data-tooltip="Start All Timers">
+                    <i class="fas fa-play"></i>
+                </button>
+                <button id="stop-all-btn" onclick="stopAll()" class="timer-button stop-all-button disabled:bg-gray-400 relative" disabled aria-label="Stop All Timers" data-tooltip="Stop All Timers">
+                    <i class="fas fa-stop"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container">
+        <!-- Full Table View -->
+        <div id="full-table-container" class="overflow-x-auto">
+            <table class="bg-white rounded-lg shadow-md">
+                <thead>
+                    <tr>
+                        <th class="w-1/4">Topics</th>
+                        <th class="w-1/4">Sub-Topic</th>
+                        <th class="w-1/12">Time (min)</th>
+                        <th class="w-1/6 text-center">Timer</th>
+                        <th class="w-1/4">Quick Notes</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body">
+                    <!-- Table rows will be dynamically generated here -->
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Compact Table View -->
+        <div id="compact-table-container" class="overflow-x-auto hidden">
+            <div class="text-center text-lg font-semibold text-gray-700 mb-4">Compact View: Current, Next, and Subsequent Subtopics</div>
+            <table class="bg-white rounded-lg shadow-md">
+                <thead>
+                    <tr>
+                        <th class="w-1/4">Topics</th>
+                        <th class="w-1/4">Sub-Topic</th>
+                        <th class="w-1/6 text-center">Timer</th>
+                        <th class="w-1/4">Quick Notes</th>
+                    </tr>
+                </thead>
+                <tbody id="compact-table-body">
+                    <!-- Compact table rows will be dynamically generated here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <footer class="footer">
+             <p>&copy; 2025 The BIM Catalyst. All rights reserved | Designed by Keith Wong</p>
+    </footer>
+
+    <script>
+        // Global variables to manage the timers and data
+        let timersData = [];
+        let intervalId = null;
+        let overallIntervalId = null;
+        let activeTimerIndex = -1;
+        let totalRemainingTime = 0;
+        let isCompactMode = false;
+
+        // A simple debounce function to limit how often a function is called
+        function debounce(func, delay) {
+            let timeoutId;
+            return function(...args) {
+                clearTimeout(timeoutId);
+                timeoutId = setTimeout(() => func.apply(this, args), delay);
+            };
+        }
+
+        // Debounced function to save notes to localStorage
+        const saveNotesDebounced = debounce((subtopic, notes) => {
+            try {
+                localStorage.setItem(`notes-${subtopic}`, notes);
+            } catch (e) {
+                console.error("Could not save notes to localStorage", e);
+            }
+        }, 500);
+
+        // Displays a temporary message to the user
+        function showMessage(text, type = 'success') {
+            const messageBox = document.getElementById('message-box');
+            const messageIcon = document.getElementById('message-icon');
+            const messageText = document.getElementById('message-text');
+
+            messageText.textContent = text;
+            messageIcon.textContent = type === 'success' ? '✓' : '✗';
+            messageIcon.className = 'message-icon ' + (type === 'success' ? 'message-success' : 'message-error');
+
+            messageBox.classList.add('show');
+            setTimeout(() => {
+                messageBox.classList.remove('show');
+            }, 3000);
+        }
+
+        // Helper function to format seconds into MM:SS
+        function formatTime(seconds) {
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+        
+        // Helper function to format seconds into HH:MM:SS
+        function formatOverallTime(seconds) {
+            const h = Math.floor(seconds / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = seconds % 60;
+            return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+
+        // Parses the CSV data and initializes the timers
+        function loadData(csvData) {
+            if (!csvData.trim()) {
+                showMessage("The loaded file is empty or invalid.", "error");
+                return;
+            }
+
+            // Reset state
+            stopAll();
+            timersData = [];
+            activeTimerIndex = -1;
+            document.getElementById('active-subtopic').textContent = 'No Active Timer';
+            document.getElementById('save-html-btn').disabled = true;
+
+
+            const lines = csvData.split('\n');
+            const newTimers = [];
+            let currentTopic = '';
+            let totalTimeSeconds = 0;
+
+            try {
+                // Determine if a header exists and skip it
+                let startIndex = 0;
+                let firstLineParts = lines[0].split(',');
+                if (firstLineParts.length > 0 && firstLineParts[0].trim().toLowerCase() === 'session') {
+                    startIndex = 1;
+                }
+                
+                // Parse the data rows
+                for (let i = startIndex; i < lines.length; i++) {
+                    const line = lines[i];
+                    const parts = line.split(',');
+                    
+                    const topicCol = parts[1]?.trim();
+                    const subtopicCol = parts[3]?.trim();
+                    const timeAllocCol = parts[4]?.trim();
+
+                    if (topicCol && subtopicCol && (subtopicCol.toLowerCase() !== 'quiz' && subtopicCol.toLowerCase() !== 'break time')) {
+                        currentTopic = topicCol;
+                    }
+                    
+                    if (subtopicCol && timeAllocCol && !isNaN(parseInt(timeAllocCol))) {
+                        const timeInMinutes = parseInt(timeAllocCol);
+                        const timeInSeconds = timeInMinutes * 60;
+                        if (timeInSeconds > 0) {
+                            newTimers.push({
+                                topic: (subtopicCol.toLowerCase() === 'quiz' || subtopicCol.toLowerCase() === 'break time') ? '' : currentTopic,
+                                subtopic: subtopicCol,
+                                totalTime: timeInSeconds,
+                                remainingTime: timeInSeconds
+                            });
+                            totalTimeSeconds += timeInSeconds;
+                        }
+                    }
+                }
+                timersData = newTimers;
+                totalRemainingTime = totalTimeSeconds;
+                renderTable();
+                updateOverallDisplay();
+                document.getElementById('start-all-btn').disabled = false;
+                document.getElementById('stop-all-btn').disabled = true;
+                document.getElementById('toggle-view-btn').disabled = false;
+                document.getElementById('save-html-btn').disabled = false;
+                showMessage("Data loaded successfully!");
+            } catch (error) {
+                showMessage(`Error loading data: ${error.message}`, "error");
+                return;
+            }
+        }
+
+        // Renders the full table rows
+        function renderTable() {
+            const tableBody = document.getElementById('table-body');
+            tableBody.innerHTML = '';
+            
+            if (timersData.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="5" class="text-center text-gray-500">No timers to display. Load a CSV file to get started.</td></tr>';
+                return;
+            }
+
+            let previousTopic = null;
+            
+            timersData.forEach((timer, index) => {
+                const row = document.createElement('tr');
+                row.id = `timer-row-${index}`;
+                
+                let rowClasses = 'subtopic-row';
+                let topicName = '';
+                
+                if (index < activeTimerIndex) {
+                    // Completed row
+                    rowClasses += ' completed-row';
+                    // We don't add an onclick to completed rows
+                } else if (index === activeTimerIndex) {
+                    // Active row
+                    rowClasses += ' active-row';
+                    row.onclick = () => showMessage('This is the active topic. Please select a future one to jump.', 'error');
+                } else {
+                    // Future row
+                    row.onclick = () => jumpToTopic(index);
+                }
+
+                if (timer.subtopic.toLowerCase() === 'quiz') {
+                    rowClasses += ' quiz-row';
+                    topicName = '';
+                } else if (timer.subtopic.toLowerCase() === 'break time') {
+                    rowClasses += ' break-time-row';
+                    topicName = '';
+                } else if (timer.topic !== previousTopic) {
+                    topicName = timer.topic;
+                    rowClasses += ' topic-demarcation-row';
+                }
+
+                row.className = rowClasses;
+
+                const notes = localStorage.getItem(`notes-${timer.subtopic}`) || '';
+
+                row.innerHTML = `
+                    <td class="w-1/4">${topicName}</td>
+                    <td class="w-1/4">${timer.subtopic}</td>
+                    <td class="w-1/12">${timer.totalTime / 60}</td>
+                    <td class="w-1/6 timer-cell" id="timer-display-${index}">${formatTime(timer.remainingTime)}</td>
+                    <td class="w-1/4">
+                        <textarea class="notes-area" placeholder="Add your quick notes here...">${notes}</textarea>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+                
+                // Add event listener for the new textarea
+                const textarea = row.querySelector('.notes-area');
+                if (textarea) {
+                     textarea.addEventListener('input', (event) => {
+                         saveNotesDebounced(timer.subtopic, event.target.value);
+                     });
+                     // Prevent timer from starting when clicking on the textarea
+                     textarea.addEventListener('click', (event) => {
+                         event.stopPropagation();
+                     });
+                 }
+
+
+                previousTopic = timer.topic;
+            });
+        }
+        
+        // Renders the compact table rows
+        function renderCompactTable() {
+            const tableBody = document.getElementById('compact-table-body');
+            tableBody.innerHTML = '';
+
+            if (activeTimerIndex === -1) {
+                tableBody.innerHTML = '<tr><td colspan="4" class="text-center text-gray-500 py-4">Start the timer to see the compact view.</td></tr>';
+                return;
+            }
+
+            // Define the rows to display
+            const rowsToDisplay = [];
+            // Current Subtopic
+            if (timersData[activeTimerIndex]) {
+                rowsToDisplay.push({ data: timersData[activeTimerIndex], index: activeTimerIndex });
+            }
+            // Next Subtopic
+            if (timersData[activeTimerIndex + 1]) {
+                rowsToDisplay.push({ data: timersData[activeTimerIndex + 1], index: activeTimerIndex + 1 });
+            }
+            // Subsequent Subtopic
+            if (timersData[activeTimerIndex + 2]) {
+                rowsToDisplay.push({ data: timersData[activeTimerIndex + 2], index: activeTimerIndex + 2 });
+            }
+            
+            if (rowsToDisplay.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="4" class="text-center text-gray-500 py-4">No more subtopics to display.</td></tr>';
+                return;
+            }
+            
+            rowsToDisplay.forEach((item, displayIndex) => {
+                const timer = item.data;
+                const index = item.index;
+                const row = document.createElement('tr');
+                let rowClasses = 'subtopic-row';
+
+                if (index === activeTimerIndex) {
+                    rowClasses += ' active-row';
+                    // No onclick on the row itself if it's active
+                } else {
+                    row.onclick = () => jumpToTopic(index);
+                }
+
+                const subtopic = timer.subtopic;
+                const savedNotes = localStorage.getItem(`notes-${subtopic}`) || '';
+
+                row.className = rowClasses;
+                row.innerHTML = `
+                    <td class="w-1/4">${timer.topic}</td>
+                    <td class="w-1/4">${subtopic}</td>
+                    <td class="w-1/6 timer-cell" id="compact-timer-display-${displayIndex}">${formatTime(timer.remainingTime)}</td>
+                    <td class="w-1/4 notes-display">${savedNotes.replace(/\n/g, '<br>')}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+        
+        // Function to toggle between full and compact view
+        function toggleView() {
+            isCompactMode = !isCompactMode;
+            const fullTable = document.getElementById('full-table-container');
+            const compactTable = document.getElementById('compact-table-container');
+            const toggleBtn = document.getElementById('toggle-view-btn');
+            
+            if (isCompactMode) {
+                fullTable.classList.add('hidden');
+                compactTable.classList.remove('hidden');
+                toggleBtn.querySelector('i').className = 'fas fa-table';
+                toggleBtn.setAttribute('data-tooltip', 'Toggle to Full View');
+                renderCompactTable();
+            } else {
+                fullTable.classList.remove('hidden');
+                compactTable.classList.add('hidden');
+                toggleBtn.querySelector('i').className = 'fas fa-list';
+                toggleBtn.setAttribute('data-tooltip', 'Toggle to Compact View');
+                // The full table is already rendered, just need to make it visible
+                renderTable();
+            }
+        }
+
+        // Function to handle file input
+        function handleFileLoad() {
+            const fileInput = document.getElementById('csv-file-input');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showMessage("No file selected.", "error");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                loadData(event.target.result);
+            };
+            reader.onerror = function() {
+                showMessage("Error reading file.", "error");
+            };
+            reader.readAsText(file);
+        }
+
+        // Starts the sequential countdown for all timers
+        function startAll() {
+            if (timersData.length === 0) {
+                showMessage("Please load data before starting the timer.", "error");
+                return;
+            }
+            stopAll();
+            activeTimerIndex = 0;
+            document.getElementById('start-all-btn').disabled = true;
+            document.getElementById('stop-all-btn').disabled = false;
+            document.getElementById('toggle-view-btn').disabled = false;
+            document.getElementById('save-html-btn').disabled = false;
+            runTimer();
+            runOverallTimer();
+            if (isCompactMode) {
+                renderCompactTable();
+            }
+        }
+        
+        // New function to jump to a selected topic
+        function jumpToTopic(selectedIndex) {
+            if (selectedIndex <= activeTimerIndex) {
+                showMessage('You can only jump to a future topic.', 'error');
+                return;
+            }
+            
+            // First, complete the current and all skipped topics
+            for (let i = activeTimerIndex; i < selectedIndex; i++) {
+                totalRemainingTime -= timersData[i].remainingTime;
+                timersData[i].remainingTime = 0;
+            }
+            
+            stopAll();
+            activeTimerIndex = selectedIndex;
+            document.getElementById('start-all-btn').disabled = true;
+            document.getElementById('stop-all-btn').disabled = false;
+            
+            showMessage(`Jumping to: "${timersData[activeTimerIndex].subtopic}"`);
+
+            runTimer();
+            runOverallTimer();
+
+            // Re-render to update the visual state of the tables
+            renderTable();
+            if (isCompactMode) {
+                renderCompactTable();
+            }
+        }
+
+        // The core function that manages the sequential timer
+        function runTimer() {
+            if (activeTimerIndex >= timersData.length) {
+                stopAll();
+                showMessage("All timers have completed!");
+                return;
+            }
+            
+            const currentRow = document.getElementById(`timer-row-${activeTimerIndex}`);
+            if(currentRow) {
+                currentRow.classList.add('active-row');
+            }
+            
+            showMessage(`Starting timer for "${timersData[activeTimerIndex].subtopic}"`);
+            
+            intervalId = setInterval(() => {
+                if (timersData[activeTimerIndex].remainingTime > 0) {
+                    timersData[activeTimerIndex].remainingTime--;
+                    updateDisplay(activeTimerIndex);
+                    updateActiveSubtopicHeader();
+                    // Update only the timer displays in the compact view, not the whole table
+                    if (isCompactMode) {
+                         updateCompactTimerDisplays();
+                    }
+                } else {
+                    clearInterval(intervalId);
+                    if(currentRow) {
+                        currentRow.classList.remove('active-row');
+                    }
+                    showMessage(`Time is up for "${timersData[activeTimerIndex].subtopic}"!`, 'error');
+                    activeTimerIndex++;
+                    runTimer();
+                    // Re-render the tables to show the new subtopic as active
+                    renderTable();
+                    if (isCompactMode) {
+                        renderCompactTable();
+                    }
+                }
+            }, 1000);
+        }
+        
+        // New function to update only the compact table's timers
+        function updateCompactTimerDisplays() {
+            const startIndex = activeTimerIndex;
+            const endIndex = Math.min(activeTimerIndex + 3, timersData.length);
+            
+            for (let i = startIndex; i < endIndex; i++) {
+                const compactDisplayElement = document.getElementById(`compact-timer-display-${i - startIndex}`);
+                if (compactDisplayElement) {
+                    compactDisplayElement.textContent = formatTime(timersData[i].remainingTime);
+                }
+            }
+        }
+
+        // Updates the Active Subtopic header's style based on time remaining
+        function updateActiveSubtopicHeader() {
+            const activeSubtopicElement = document.getElementById('active-subtopic');
+            if (activeTimerIndex === -1) {
+                activeSubtopicElement.textContent = 'No Active Timer';
+                activeSubtopicElement.className = 'text-xl font-bold text-gray-800 text-center';
+                return;
+            }
+
+            const currentTimer = timersData[activeTimerIndex];
+            const remainingPercentage = (currentTimer.remainingTime / currentTimer.totalTime);
+
+            activeSubtopicElement.textContent = currentTimer.subtopic;
+            activeSubtopicElement.className = 'text-xl font-bold text-gray-800 text-center'; // Reset classes first
+
+            if (remainingPercentage > 0.5) {
+                activeSubtopicElement.classList.add('active-subtopic-bg-green');
+            } else if (remainingPercentage > 0.25) {
+                activeSubtopicElement.classList.add('active-subtopic-bg-orange');
+            } else {
+                activeSubtopicElement.classList.add('active-subtopic-bg-red');
+            }
+        }
+
+
+        // The core function that manages the overall timer
+        function runOverallTimer() {
+            overallIntervalId = setInterval(() => {
+                if (totalRemainingTime > 0) {
+                    totalRemainingTime--;
+                    updateOverallDisplay();
+                } else {
+                    clearInterval(overallIntervalId);
+                }
+            }, 1000);
+        }
+
+        // Updates the timer display
+        function updateDisplay(index) {
+            const displayElement = document.getElementById(`timer-display-${index}`);
+            if (displayElement) {
+                displayElement.textContent = formatTime(timersData[index].remainingTime);
+            }
+        }
+        
+        // Updates the overall timer display
+        function updateOverallDisplay() {
+            const overallTimerElement = document.getElementById('overall-timer');
+            if (overallTimerElement) {
+                overallTimerElement.textContent = formatOverallTime(totalRemainingTime);
+            }
+        }
+
+        // Stops the countdown for all timers
+        function stopAll() {
+            clearInterval(intervalId);
+            clearInterval(overallIntervalId);
+            intervalId = null;
+            overallIntervalId = null;
+            if (activeTimerIndex !== -1) {
+                const currentRow = document.getElementById(`timer-row-${activeTimerIndex}`);
+                if (currentRow) {
+                    currentRow.classList.remove('active-row');
+                }
+            }
+            activeTimerIndex = -1;
+            document.getElementById('start-all-btn').disabled = false;
+            document.getElementById('stop-all-btn').disabled = true;
+            updateActiveSubtopicHeader(); // Reset header to no active timer
+            renderTable();
+            if (isCompactMode) {
+                 renderCompactTable();
+            }
+        }
+
+        // Clears all timers and resets the application state
+        function clearData() {
+            stopAll();
+            timersData = [];
+            totalRemainingTime = 0;
+            document.getElementById('csv-file-input').value = null;
+            renderTable();
+            updateOverallDisplay();
+            document.getElementById('start-all-btn').disabled = true;
+            document.getElementById('stop-all-btn').disabled = true;
+            document.getElementById('toggle-view-btn').disabled = true;
+            document.getElementById('save-html-btn').disabled = true;
+            showMessage("All data has been cleared.");
+        }
+
+        function saveHtmlWithNotes() {
+            // Create a brand new, clean HTML document for the notes
+            const notesDocHtml = `
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>Pacing Timer Notes</title>
+                <style>
+                    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+                    body {
+                        font-family: 'Inter', sans-serif;
+                        color: #1a202c;
+                        padding: 2rem;
+                    }
+                    h1 {
+                        font-size: 2rem;
+                        font-weight: 700;
+                        margin-bottom: 1rem;
+                    }
+                    table {
+                        width: 100%;
+                        border-collapse: collapse;
+                        margin-top: 2rem;
+                    }
+                    th, td {
+                        padding: 1rem;
+                        border: 1px solid #e2e8f0;
+                        text-align: left;
+                    }
+                    th {
+                        background-color: #f7fafc;
+                        font-weight: 600;
+                    }
+                    .topic-row {
+                        background-color: #e2e8f0;
+                        font-weight: bold;
+                    }
+                    .quiz-row {
+                        background-color: #fce7f3;
+                    }
+                    .break-time-row {
+                        background-color: #fef9c3;
+                    }
+                </style>
+            </head>
+            <body>
+                <h1>Pacing Timer Session Notes</h1>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Topics</th>
+                            <th>Sub-Topic</th>
+                            <th>Time (min)</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${timersData.map(timer => {
+                            const notes = localStorage.getItem(`notes-${timer.subtopic}`) || '';
+                            let rowClass = '';
+                            if (timer.subtopic.toLowerCase() === 'quiz') {
+                                rowClass = 'quiz-row';
+                            } else if (timer.subtopic.toLowerCase() === 'break time') {
+                                rowClass = 'break-time-row';
+                            } else if (timer.topic) {
+                                rowClass = 'topic-row';
+                            }
+
+                            return `
+                                <tr class="${rowClass}">
+                                    <td>${timer.topic}</td>
+                                    <td>${timer.subtopic}</td>
+                                    <td>${timer.totalTime / 60}</td>
+                                    <td>${notes.replace(/\n/g, '<br>')}</td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </body>
+            </html>
+            `;
+
+            const blob = new Blob([notesDocHtml], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'PacingTimer_SessionNotes.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showMessage('Session notes saved to file!');
+        }
+
+        // Initial setup on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            clearData(); // Initial clear to show a clean state
+        });
+    </script>
+</body>
+</html>
