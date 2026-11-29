@@ -2,8 +2,6 @@
 
 A single-file HTML/JavaScript pacing timer for lectures, training sessions, and presentations. Load a CSV agenda and the timer runs sequential per-topic countdowns, keeping the session on schedule without clock-watching.
 
-![Pacing Timer interface](screenshot.png)
-
 ## The problem
 
 In a long session with many topics, presenters drift: early topics overrun and later ones get squeezed. Watching a wall clock and mentally re-checking an agenda is distracting and unreliable. This tool sequences the whole agenda automatically and shows, at a glance, whether you are ahead or behind.
