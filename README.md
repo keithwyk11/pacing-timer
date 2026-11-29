@@ -1,6 +1,10 @@
 # Pacing Timer — Lecture Countdown
 
+![Pacing Timer](social-preview.png)
+
 A single-file HTML/JavaScript pacing timer for lectures, training sessions, and presentations. Load a CSV agenda and the timer runs sequential per-topic countdowns, keeping the session on schedule without clock-watching.
+
+![Screenshot](screenshot.png)
 
 ## The problem
 
